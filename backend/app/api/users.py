@@ -34,8 +34,10 @@ def create_user(body: s.UserCreate, request: Request, admin: User = Depends(admi
                 db: Session = Depends(get_db)):
     if problem := password_problem(body.password):
         raise HTTPException(422, problem)
-    if db.query(User).filter((User.username == body.username) | (User.email == body.email)).first():
-        raise HTTPException(409, "Username or email already in use")
+    if db.query(User).filter(User.username == body.username).first():
+        raise HTTPException(409, "Username already in use")
+    if db.query(User).filter(User.email == body.email).first():
+        raise HTTPException(409, "Email already in use")
     user = User(username=body.username, email=body.email, full_name=body.full_name, role=body.role,
                 password_hash=hash_password(body.password), must_change_password=True,
                 access_expires_at=_naive(body.access_expires_at))

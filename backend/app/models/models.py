@@ -2,7 +2,7 @@
 import enum
 from datetime import datetime
 
-from sqlalchemy import JSON, ForeignKey, Index, LargeBinary, String, Text
+from sqlalchemy import Boolean, JSON, ForeignKey, Index, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base, utcnow
@@ -56,6 +56,12 @@ class User(Stamped, Base):
     totp_last_step: Mapped[int] = mapped_column(default=0)
     recovery_codes: Mapped[list] = mapped_column(JSON, default=list)  # SHA-256 hashes
     biometric_hash: Mapped[str | None] = mapped_column(String(64), default=None)  # device key hash
+
+
+class RegistrationLock(Base):
+    __tablename__ = "registration_locks"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    registration_closed: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
 class UserSession(Stamped, Base):

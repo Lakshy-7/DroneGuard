@@ -17,7 +17,7 @@ from app.core.deps import client_ip, user_from_access_token
 from app.core.logging import setup_logging
 from app.core.ratelimit import limiter
 from app.drone.manager import drones as drone_manager
-from app.models import Camera
+from app.models import Camera, RegistrationLock, User
 from app.websocket.manager import TOPICS, Client, hub
 
 
@@ -41,7 +41,11 @@ async def _background() -> None:
 async def lifespan(_: FastAPI):
     setup_logging()
     settings.validate_runtime()
-    Base.metadata.create_all(engine)  # convenience for local runs; production uses Alembic
+    if not settings.is_production:
+        Base.metadata.create_all(engine)
+    with session_scope() as db:
+        if db.get(RegistrationLock, 1) is None:
+            db.add(RegistrationLock(id=1, registration_closed=db.query(User).count() > 0))
     with session_scope() as db:  # no stream survives a restart
         db.query(Camera).update({"status": "stopped", "status_message": ""})
     hub.loop = asyncio.get_running_loop()

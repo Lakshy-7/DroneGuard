@@ -2,7 +2,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models import IncidentStatus, Role, Severity
 
@@ -24,10 +24,13 @@ class RefreshIn(BaseModel):
 
 
 class RegisterIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     username: str = Username
     email: EmailStr
-    full_name: str = Field("", max_length=120)
+    full_name: str = Field(min_length=1, max_length=120)
     password: str = Field(max_length=200)
+    confirm_password: str = Field(max_length=200)
 
 
 class PasswordChangeIn(BaseModel):
@@ -52,7 +55,11 @@ class BiometricLoginIn(BaseModel):
     device_key: str = Field(min_length=32, max_length=128)
 
 
-class UserCreate(RegisterIn):
+class UserCreate(BaseModel):
+    username: str = Username
+    email: EmailStr
+    full_name: str = Field("", max_length=120)
+    password: str = Field(max_length=200)
     role: Role = Role.VIEWER
     access_expires_at: datetime | None = None
 

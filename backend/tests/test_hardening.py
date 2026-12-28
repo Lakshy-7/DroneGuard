@@ -18,6 +18,13 @@ def test_production_refuses_development_secrets():
         Settings(APP_ENV="production", SECRET_KEY=DEV_SECRET).validate_runtime()
 
 
+def test_production_refuses_sqlite_database():
+    with pytest.raises(RuntimeError, match="DATABASE_URL"):
+        Settings(APP_ENV="production", DATABASE_URL="sqlite:///local.db",
+                 SECRET_KEY="production-secret-that-is-long-enough-123",
+                 ENCRYPTION_KEY="configured").validate_runtime()
+
+
 def test_production_forces_password_change_and_disables_demo(client, monkeypatch):
     with session_scope() as db:
         db.query(User).filter(User.username == "operator").update({"must_change_password": True})

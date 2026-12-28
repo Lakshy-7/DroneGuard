@@ -20,8 +20,6 @@ class Settings(BaseSettings):
     ENCRYPTION_KEY: str = ""  # base64 of 32 random bytes (AES-256)
     ACCESS_TOKEN_MINUTES: int = 60 * 24
     REFRESH_TOKEN_DAYS: int = 7
-    ALLOW_REGISTRATION: bool = False
-
     DATABASE_URL: str = f"sqlite:///{(ROOT_DIR / 'data' / 'droneguard.db').as_posix()}"
     REDIS_URL: str = ""
 
@@ -58,6 +56,8 @@ class Settings(BaseSettings):
     def validate_runtime(self) -> None:
         """Refuse to start a production server with development secrets."""
         if self.is_production:
+            if self.DATABASE_URL.lower().startswith("sqlite"):
+                raise RuntimeError("Set DATABASE_URL to the production database before running in production.")
             if self.SECRET_KEY == DEV_SECRET or len(self.SECRET_KEY) < 32 or "change-me" in self.SECRET_KEY:
                 raise RuntimeError("Set a strong SECRET_KEY before running in production.")
             if not self.ENCRYPTION_KEY:

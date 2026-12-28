@@ -17,11 +17,17 @@ class Base(DeclarativeBase):
     pass
 
 
-_sqlite = settings.DATABASE_URL.startswith("sqlite")
+database_url = settings.DATABASE_URL
+if database_url.startswith("postgres://"):
+    database_url = "postgresql+psycopg://" + database_url[len("postgres://"):]
+elif database_url.startswith("postgresql://"):
+    database_url = "postgresql+psycopg://" + database_url[len("postgresql://"):]
+
+_sqlite = database_url.startswith("sqlite")
 if _sqlite:
     settings.DATA_DIR.mkdir(parents=True, exist_ok=True)
 engine = create_engine(
-    settings.DATABASE_URL,
+    database_url,
     connect_args={"check_same_thread": False, "timeout": 30} if _sqlite else {},
     pool_pre_ping=True,
 )

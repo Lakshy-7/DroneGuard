@@ -9,6 +9,8 @@ import jwt
 import pyotp
 import qrcode
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -18,7 +20,7 @@ from app.core.deps import client_ip, current_user
 from app.core.ratelimit import limiter
 from app.core.security import (create_token, decode_token, hash_password, new_recovery_codes, password_problem,
                                sha256, verify_password)
-from app.models import Role, User, UserSession
+from app.models import RegistrationLock, Role, User, UserSession
 from app.schemas import schemas as s
 from app.services import audit
 from app.services.serialize import row
@@ -130,25 +132,57 @@ def logout(request: Request, user: User = Depends(current_user), db: Session = D
 
 
 @router.get("/config")
-def public_config():
-    return {"allow_registration": settings.ALLOW_REGISTRATION}
+def public_config(db: Session = Depends(get_db)):
+    lock = db.get(RegistrationLock, 1)
+    if lock is None:
+        raise HTTPException(503, "Registration is unavailable; apply the database migrations")
+    return {"allow_registration": not lock.registration_closed}
+
+
+def _lock_registration(db: Session) -> RegistrationLock:
+    if db.get_bind().dialect.name == "sqlite":
+        db.connection().exec_driver_sql("BEGIN IMMEDIATE")
+    lock = db.execute(
+        select(RegistrationLock).where(RegistrationLock.id == 1).with_for_update()
+    ).scalar_one_or_none()
+    if lock is None:
+        raise HTTPException(503, "Registration is unavailable; apply the database migrations")
+    return lock
 
 
 @router.post("/register", status_code=201)
 def register(body: s.RegisterIn, request: Request, db: Session = Depends(get_db)):
-    if not settings.ALLOW_REGISTRATION:
-        raise HTTPException(403, "Self-registration is disabled; ask an administrator")
     _throttle(request, "register")
+    lock = _lock_registration(db)
+    if lock.registration_closed:
+        raise HTTPException(403, "Public registration is disabled; ask an administrator to create your account")
+    if db.query(User).count():
+        lock.registration_closed = True
+        db.commit()
+        raise HTTPException(403, "Public registration is disabled; ask an administrator to create your account")
+    if body.password != body.confirm_password:
+        raise HTTPException(422, "Passwords do not match")
     if problem := password_problem(body.password):
         raise HTTPException(422, problem)
-    if db.query(User).filter((User.username == body.username) | (User.email == body.email)).first():
-        raise HTTPException(409, "Username or email already in use")
+    if db.query(User).filter(User.username == body.username).first():
+        raise HTTPException(409, "Username already in use")
+    if db.query(User).filter(User.email == body.email).first():
+        raise HTTPException(409, "Email already in use")
     user = User(username=body.username, email=body.email, full_name=body.full_name,
-                password_hash=hash_password(body.password), role=Role.VIEWER)
+                password_hash=hash_password(body.password), role=Role.ADMIN)
+    lock.registration_closed = True
     db.add(user)
-    db.flush()
-    audit.record(db, user, "register", "user", user.id, ip=client_ip(request))
-    db.commit()
+    try:
+        db.flush()
+        audit.record(db, user, "register", "user", user.id, ip=client_ip(request))
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        if db.query(User).filter(User.username == body.username).first():
+            raise HTTPException(409, "Username already in use")
+        if db.query(User).filter(User.email == body.email).first():
+            raise HTTPException(409, "Email already in use")
+        raise HTTPException(409, "Account could not be created; please try again")
     return row(user)
 
 

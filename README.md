@@ -37,7 +37,7 @@ an incident lifecycle with evidence, role-based secure access, and web plus mobi
 | Mobile app | In-app notifications | Flutter SDK; Maps key; Firebase project for push |
 
 ## Technology stack
-Python 3.11, FastAPI, SQLAlchemy, Pydantic, Alembic, SQLite / MySQL, Redis (optional), PyTorch,
+Python 3.11, FastAPI, SQLAlchemy, Pydantic, Alembic, SQLite / MySQL / PostgreSQL, Redis (optional), PyTorch,
 Ultralytics YOLOv8, OpenCV, scikit-learn, pymavlink, React 19, Vite, Material UI, Zustand, Recharts,
 Leaflet, Flutter, Docker Compose, Nginx.
 
@@ -90,7 +90,7 @@ cd frontend; npm ci; npm run dev
 
 These are public. Change them before any real use. With `APP_ENV=production` the server refuses to
 seed them, blocks users flagged for a password change until they change it, and disables demo scenarios.
-Create a production administrator with `.\\.venv\\Scripts\\python.exe scripts\\create_admin.py`.
+Create a production administrator with `.\.venv\Scripts\python.exe scripts\create_admin.py`.
 
 ## Five-minute demonstration
 1. Sign in as `admin`. 2. **Live Cameras**: start *Sample Perimeter Video* (person boxes appear with AI installed).
@@ -100,7 +100,7 @@ Create a production administrator with `.\\.venv\\Scripts\\python.exe scripts\\c
 ## Database
 SQLite by default (`data/droneguard.db`). For MySQL set
 `DATABASE_URL=mysql+pymysql://user:password@host:3306/droneguard` in `.env`, then run
-`scripts\\init_db.py`. Schema changes: `cd backend; alembic revision --autogenerate -m "..." `.
+`scripts\init_db.py`. Schema changes: `cd backend; alembic revision --autogenerate -m "..."`.
 See [docs/DATABASE.md](docs/DATABASE.md). Redis is optional: set `REDIS_URL`.
 
 ## Environment variables
