@@ -1,0 +1,5 @@
+# YOLO inference. Large download (PyTorch). Without it the app still runs and
+# reports person/weapon detection as unavailable.
+torch>=2.2
+torchvision>=0.17
+ultralytics>=8.2
