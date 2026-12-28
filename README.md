@@ -1,8 +1,18 @@
 # DroneGuard: Drone Surveillance and Alert Management System
 
 Version 1.0.0. Built from the project synopsis and Project Presentation I (Department of CSE, Central
-University of Jammu; Group 14: Aaryan Kumar, Akarsh Chib, Lakshy Choudhary, Ayush Katiyar; guide:
+University of Jammu; Group 14: Aaryan Kumar, Akarsh, Lakshy Choudhary, Ayush Katiyar; guide:
 Prof. Palvinder Singh Mann).
+
+## Live Deployment
+
+- **Frontend:** https://drone-guard-chi.vercel.app/
+- **Backend API:** https://droneguard-backend.onrender.com
+- **Backend health check:** https://droneguard-backend.onrender.com/api/health
+
+The frontend is hosted on Vercel and the backend API is hosted on Render. The backend health
+endpoint can be opened to check whether the API is responding. Hosted availability and
+hardware-dependent AI features may vary with the deployment environment.
 
 **Read [docs/STATUS.md](docs/STATUS.md) first.** It lists what was tested, what was not, and what is pending.
 
@@ -34,11 +44,11 @@ Leaflet, Flutter, Docker Compose, Nginx.
 ## Architecture
 ```
 React dashboard   Flutter app
-        \            /   REST + WebSocket
+        \\            /   REST + WebSocket
           FastAPI  ---- AI engine (person, weapon, face, crowd, tracker)
-          |  |  \------ camera workers (OpenCV)
-          |  |  \------ drone manager (simulator | MAVLink)
-          |  \--------- alert engine -> incidents -> reports
+          |  |  \\------ camera workers (OpenCV)
+          |  |  \\------ drone manager (simulator | MAVLink)
+          |  \\--------- alert engine -> incidents -> reports
       SQLite/MySQL, Redis (rate limiting), encrypted evidence files
 ```
 Folders: `backend/` (API in `app/api`, AI in `app/ai`, drones in `app/drone`, cameras in `app/camera`),
@@ -48,25 +58,25 @@ Folders: `backend/` (API in `app/api`, AI in `app/ai`, drones in `app/drone`, ca
 Install first: **Python 3.11** (with the `py` launcher) and **Node.js 20+**.
 
 ```powershell
-Expand-Archive .\DroneGuard_Complete_Project.zip -DestinationPath .
-cd .\DroneGuard
+Expand-Archive .\\DroneGuard_Complete_Project.zip -DestinationPath .
+cd .\\DroneGuard
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
-.\scripts\setup.ps1            # add -SkipAI to skip the large PyTorch download
-.\scripts\start-backend.ps1    # window 1: http://127.0.0.1:8000
-.\scripts\start-frontend.ps1   # window 2: http://localhost:5173
+.\\scripts\\setup.ps1            # add -SkipAI to skip the large PyTorch download
+.\\scripts\\start-backend.ps1    # window 1: http://127.0.0.1:8000
+.\\scripts\\start-frontend.ps1   # window 2: http://localhost:5173
 ```
 
 ### Manual equivalent
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
-.\.venv\Scripts\python.exe -m pip install -r backend\requirements-ai.txt
-.\.venv\Scripts\python.exe scripts\download_models.py
-.\.venv\Scripts\python.exe scripts\generate_env.py
-.\.venv\Scripts\python.exe scripts\make_sample_video.py
-.\.venv\Scripts\python.exe scripts\seed.py
-.\.venv\Scripts\python.exe scripts\init_db.py
-cd backend; ..\.venv\Scripts\python.exe main.py
+.\\.venv\\Scripts\\python.exe -m pip install -r backend\\requirements.txt
+.\\.venv\\Scripts\\python.exe -m pip install -r backend\\requirements-ai.txt
+.\\.venv\\Scripts\\python.exe scripts\\download_models.py
+.\\.venv\\Scripts\\python.exe scripts\\generate_env.py
+.\\.venv\\Scripts\\python.exe scripts\\make_sample_video.py
+.\\.venv\\Scripts\\python.exe scripts\\seed.py
+.\\.venv\\Scripts\\python.exe scripts\\init_db.py
+cd backend; ..\\.venv\\Scripts\\python.exe main.py
 # second window
 cd frontend; npm ci; npm run dev
 ```
@@ -80,7 +90,7 @@ cd frontend; npm ci; npm run dev
 
 These are public. Change them before any real use. With `APP_ENV=production` the server refuses to
 seed them, blocks users flagged for a password change until they change it, and disables demo scenarios.
-Create a production administrator with `.\.venv\Scripts\python.exe scripts\create_admin.py`.
+Create a production administrator with `.\\.venv\\Scripts\\python.exe scripts\\create_admin.py`.
 
 ## Five-minute demonstration
 1. Sign in as `admin`. 2. **Live Cameras**: start *Sample Perimeter Video* (person boxes appear with AI installed).
@@ -90,7 +100,7 @@ Create a production administrator with `.\.venv\Scripts\python.exe scripts\creat
 ## Database
 SQLite by default (`data/droneguard.db`). For MySQL set
 `DATABASE_URL=mysql+pymysql://user:password@host:3306/droneguard` in `.env`, then run
-`scripts\init_db.py`. Schema changes: `cd backend; alembic revision --autogenerate -m "..."`.
+`scripts\\init_db.py`. Schema changes: `cd backend; alembic revision --autogenerate -m "..." `.
 See [docs/DATABASE.md](docs/DATABASE.md). Redis is optional: set `REDIS_URL`.
 
 ## Environment variables
@@ -118,7 +128,7 @@ With the backend running open http://127.0.0.1:8000/docs. Overview: [docs/API.md
 
 ## Docker
 ```powershell
-py -3.11 scripts\generate_env.py       # set INSTALL_AI=true in .env for YOLO
+py -3.11 scripts\\generate_env.py       # set INSTALL_AI=true in .env for YOLO
 docker compose up --build -d
 docker compose exec backend python /srv/scripts/seed.py     # optional sample data
 # http://localhost:8080
@@ -128,10 +138,10 @@ A container cannot open a Windows webcam; use the browser webcam instead.
 
 ## Testing
 ```powershell
-cd backend; ..\.venv\Scripts\python.exe -m pytest -q
-cd ..\frontend; npm run build
+cd backend; ..\\.venv\\Scripts\\python.exe -m pytest -q
+cd ..\\frontend; npm run build
 # browser test: with backend and frontend running on a freshly seeded throw-away database
-cd ..; npm i --no-save playwright; node tests\e2e\dashboard.e2e.mjs http://localhost:5173
+cd ..; npm i --no-save playwright; node tests\\e2e\\dashboard.e2e.mjs http://localhost:5173
 # mobile
 cd mobile; flutter analyze; flutter test
 ```
@@ -156,4 +166,3 @@ surveillance are regulated (in India by the DGCA Drone Rules and data protection
 ## Licences
 Ultralytics YOLOv8 is AGPL-3.0 (or commercial); review this before distributing or hosting the system.
 No model weights or third-party footage are included in the ZIP.
-
